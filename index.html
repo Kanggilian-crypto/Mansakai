@@ -1188,6 +1188,49 @@
     }
 
     // =========================================================================
+    // PLUGIN LABEL ANGKA DI UJUNG SETIAP GRAFIK BATANG (HORIZONTAL & VERTIKAL)
+    // =========================================================================
+    const endOfBarValuePlugin = {
+      id: 'endOfBarValuePlugin',
+      afterDatasetsDraw(chart) {
+        if (chart.config.type !== 'bar') return;
+        const { ctx } = chart;
+        const isHorizontal = chart.options?.indexAxis === 'y';
+        const labelColor = getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim() || '#111827';
+
+        ctx.save();
+        ctx.font = '600 10.5px Inter, sans-serif';
+        ctx.fillStyle = labelColor;
+
+        chart.data.datasets.forEach((dataset, datasetIndex) => {
+          const meta = chart.getDatasetMeta(datasetIndex);
+          if (!meta || meta.hidden) return;
+
+          meta.data.forEach((barElement, index) => {
+            const rawVal = Number(dataset.data[index] ?? 0);
+            const text = formatNum(rawVal);
+
+            if (isHorizontal) {
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              const xPos = Math.min(barElement.x + 6, chart.chartArea.right - 4);
+              ctx.fillText(text, xPos, barElement.y);
+            } else {
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'bottom';
+              const yPos = Math.max(barElement.y - 4, chart.chartArea.top + 10);
+              ctx.fillText(text, barElement.x, yPos);
+            }
+          });
+        });
+
+        ctx.restore();
+      }
+    };
+
+    Chart.register(endOfBarValuePlugin);
+
+    // =========================================================================
     // ENDPOINT APPS SCRIPT & 15 SUMBER DATA CSV DARI FILE 1
     // =========================================================================
     const URL_WEB_APP_AKSES = "https://script.google.com/macros/s/AKfycbyx7cqWcizD_Q81jvW8bssSDzBdvos6X0soIHJpppPt7b9jxuTnoFpOfe38k7zxInLCqQ/exec";
@@ -1441,7 +1484,7 @@
     }
 
     // =========================================================================
-    // RENDER GRAFIK DESIL, KECAMATAN, PBI & PERUM/INFRA
+    // RENDER GRAFIK DESIL, KECAMATAN, PBI & PERUM/INFRA (DENGAN ANGKA DI UJUNG BATANG)
     // =========================================================================
     function renderDesilFilterButtons() {
       const container = document.getElementById('desilFilterContainer');
@@ -1467,6 +1510,7 @@
     function renderDesilCharts() {
       const { tick, grid } = getThemeChartColors();
       const total = DASHBOARD_DATA.desil.reduce((s, d) => s + d.value, 0);
+      const maxVal = Math.max(0, ...DASHBOARD_DATA.desil.map((d) => d.value));
 
       const bgColors = DASHBOARD_DATA.desil.map((d) => {
         if (selectedDesilFilter === 'all' || selectedDesilFilter === d.label) {
@@ -1484,6 +1528,7 @@
 
       const config = {
         type: 'bar',
+        layout: { padding: { top: 18, right: 8 } },
         data: {
           labels: DASHBOARD_DATA.desil.map((d) => d.label),
           datasets: [{
@@ -1509,7 +1554,12 @@
           },
           scales: {
             x: { grid: { display: false }, ticks: { color: tick, font: { size: 11 } } },
-            y: { beginAtZero: true, grid: { color: grid }, ticks: { color: tick, font: { size: 11 } } }
+            y: {
+              beginAtZero: true,
+              suggestedMax: maxVal > 0 ? Math.ceil(maxVal * 1.15) : undefined,
+              grid: { color: grid },
+              ticks: { color: tick, font: { size: 11 } }
+            }
           }
         }
       };
@@ -1539,9 +1589,11 @@
 
       const listToPlot = filtered.length > 0 ? filtered : [...DASHBOARD_DATA.kecamatan].sort((a, b) => b.value - a.value);
       const total = listToPlot.reduce((s, d) => s + d.value, 0);
+      const maxVal = Math.max(0, ...listToPlot.map((d) => d.value));
 
       const config = {
         type: 'bar',
+        layout: { padding: { right: 44 } },
         data: {
           labels: listToPlot.map((d) => d.label),
           datasets: [{
@@ -1567,7 +1619,12 @@
             }
           },
           scales: {
-            x: { beginAtZero: true, grid: { color: grid }, ticks: { color: tick, font: { size: 11 } } },
+            x: {
+              beginAtZero: true,
+              suggestedMax: maxVal > 0 ? Math.ceil(maxVal * 1.15) : undefined,
+              grid: { color: grid },
+              ticks: { color: tick, font: { size: 11 } }
+            },
             y: { grid: { display: false }, ticks: { autoSkip: false, color: tick, font: { size: 11 } } }
           }
         }
@@ -1632,9 +1689,11 @@
       const { tick, grid } = getThemeChartColors();
       const sorted = [...items].sort((a, b) => b.value - a.value);
       const total = sorted.reduce((s, d) => s + d.value, 0);
+      const maxVal = Math.max(0, ...sorted.map((d) => d.value));
 
       renderChart(canvasId, {
         type: 'bar',
+        layout: { padding: { right: 44 } },
         data: {
           labels: sorted.map((d) => d.label),
           datasets: [{
@@ -1658,7 +1717,12 @@
             }
           },
           scales: {
-            x: { beginAtZero: true, grid: { color: grid }, ticks: { color: tick, font: { size: 10.5 } } },
+            x: {
+              beginAtZero: true,
+              suggestedMax: maxVal > 0 ? Math.ceil(maxVal * 1.15) : undefined,
+              grid: { color: grid },
+              ticks: { color: tick, font: { size: 10.5 } }
+            },
             y: { grid: { display: false }, ticks: { autoSkip: false, color: tick, font: { size: 10.5 } } }
           }
         }
