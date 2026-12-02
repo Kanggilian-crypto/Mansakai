@@ -1363,6 +1363,7 @@
           const nilaiBersih = String(rawNilai).replace(/[^0-9.-]/g, "");
           return {
             label: String(label).trim(),
+            rawSecondCol: String(rawNilai).trim(),
             value: Number(nilaiBersih) || 0
           };
         })
@@ -1391,20 +1392,43 @@
 
     function formatLastUpdateID(rawStr) {
       const bersih = String(rawStr || '').trim();
-      if (!bersih || bersih === '-') return '-';
-      const match = bersih.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-      if (match) {
-        const bulan = Number(match[1]);
-        const hari = Number(match[2]);
-        const tahun = Number(match[3]);
-        const namaBulan = [
-          'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-        ];
+      if (!bersih || bersih === '-' || bersih === '0' || bersih.includes('1899')) return '-';
+
+      const namaBulan = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      ];
+
+      // Format YYYY-MM-DD (misal: 2026-12-01)
+      const isoMatch = bersih.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        const tahun = Number(isoMatch[1]);
+        const bulan = Number(isoMatch[2]);
+        const hari = Number(isoMatch[3]);
         if (bulan >= 1 && bulan <= 12 && hari >= 1 && hari <= 31) {
           return `${hari} ${namaBulan[bulan - 1]} ${tahun}`;
         }
       }
+
+      // Format slash M/D/YYYY atau D/M/YYYY
+      const slashMatch = bersih.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (slashMatch) {
+        const p1 = Number(slashMatch[1]);
+        const p2 = Number(slashMatch[2]);
+        const tahun = Number(slashMatch[3]);
+
+        let hari = p2;
+        let bulan = p1;
+        if (p1 > 12 && p2 <= 12) {
+          hari = p1;
+          bulan = p2;
+        }
+
+        if (bulan >= 1 && bulan <= 12 && hari >= 1 && hari <= 31) {
+          return `${hari} ${namaBulan[bulan - 1]} ${tahun}`;
+        }
+      }
+
       return bersih;
     }
 
@@ -1862,8 +1886,10 @@
             DASHBOARD_DATA.pembuanganTinja = data;
             renderHorizontalBar('chartPembuanganTinja', DASHBOARD_DATA.pembuanganTinja, 'rgba(147, 51, 234, 0.78)');
           } else if (key === 'lastUpdate') {
-            const rawLastUpdate = data[0]?.label || '';
-            DASHBOARD_DATA.lastUpdate = formatLastUpdateID(rawLastUpdate);
+            const kandidat = [data[0]?.label, data[0]?.rawSecondCol]
+              .map((v) => String(v || '').trim())
+              .find((v) => v && v !== '0' && !v.includes('1899')) || '';
+            DASHBOARD_DATA.lastUpdate = formatLastUpdateID(kandidat);
             const lastUpdateEl = document.getElementById('lastUpdateText');
             if (lastUpdateEl) {
               lastUpdateEl.textContent = DASHBOARD_DATA.lastUpdate || '-';
