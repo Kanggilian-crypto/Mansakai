@@ -478,7 +478,7 @@
           style="color: var(--accent-violet);"
         >
           <i class="fa-solid fa-rotate fa-spin"></i>
-          <span>Memuat 15 CSV...</span>
+          <span>Memuat 16 CSV...</span>
         </span>
 
         <button
@@ -526,6 +526,14 @@
               <span>Disusun oleh Adi Sadedy</span>
               <i class="fa-solid fa-up-right-from-square text-[10px]" style="color: var(--accent-violet);"></i>
             </a>
+            <span
+              id="lastUpdateBadge"
+              class="px-3 py-1 rounded-full text-[11px] font-medium glass-sub inline-flex items-center gap-1.5"
+              style="color: var(--text-secondary);"
+            >
+              <i class="fa-regular fa-clock text-[10px]" style="color: var(--accent-violet);"></i>
+              <span>Update terakhir: <strong id="lastUpdateText">Memuat...</strong></span>
+            </span>
           </div>
           <h1 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight mt-2">
             Sandung Isulan Mansakai (SIONKAI)
@@ -1027,7 +1035,7 @@
             Catatan Privasi &amp; Tata Kelola Data (Agregat Terpublikasi)
           </div>
           <p style="color: var(--text-secondary);">
-            Seluruh grafik terhubung langsung dengan <strong>15 sumber rekapitulasi agregat CSV</strong> tanpa menampilkan identitas pribadi warga (NIK, nomor KK, maupun alamat rinci). Pengajuan akses melalui formulir diteruskan ke layanan verifikasi admin dan riwayatnya tercatat di peramban Anda.
+            Seluruh grafik terhubung langsung dengan <strong>16 sumber rekapitulasi agregat CSV</strong> tanpa menampilkan identitas pribadi warga (NIK, nomor KK, maupun alamat rinci). Pengajuan akses melalui formulir diteruskan ke layanan verifikasi admin dan riwayatnya tercatat di peramban Anda.
           </p>
         </div>
       </div>
@@ -1247,7 +1255,7 @@
     Chart.register(endOfBarValuePlugin);
 
     // =========================================================================
-    // ENDPOINT APPS SCRIPT & 15 SUMBER DATA CSV DARI FILE 1
+    // ENDPOINT APPS SCRIPT & 16 SUMBER DATA CSV DARI FILE 1
     // =========================================================================
     const URL_WEB_APP_AKSES = "https://script.google.com/macros/s/AKfycbyx7cqWcizD_Q81jvW8bssSDzBdvos6X0soIHJpppPt7b9jxuTnoFpOfe38k7zxInLCqQ/exec";
     const KUNCI_JUMLAH_PERMINTAAN = "mansakai_jumlah_permintaan_akses";
@@ -1268,7 +1276,8 @@
       bahanBakarMasak: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR6NEA-SQiE3ow41FhUBRp6Q8zBhWRLTEs4mWB_RLnks8DGTouUDqkO6OAWtSLITZCOHi91YB8lyI0x/pub?gid=2095146236&single=true&output=csv",
       fasilitasBab: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR6NEA-SQiE3ow41FhUBRp6Q8zBhWRLTEs4mWB_RLnks8DGTouUDqkO6OAWtSLITZCOHi91YB8lyI0x/pub?gid=1739519489&single=true&output=csv",
       jenisKloset: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR6NEA-SQiE3ow41FhUBRp6Q8zBhWRLTEs4mWB_RLnks8DGTouUDqkO6OAWtSLITZCOHi91YB8lyI0x/pub?gid=1053371556&single=true&output=csv",
-      pembuanganTinja: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR6NEA-SQiE3ow41FhUBRp6Q8zBhWRLTEs4mWB_RLnks8DGTouUDqkO6OAWtSLITZCOHi91YB8lyI0x/pub?gid=1623186494&single=true&output=csv"
+      pembuanganTinja: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR6NEA-SQiE3ow41FhUBRp6Q8zBhWRLTEs4mWB_RLnks8DGTouUDqkO6OAWtSLITZCOHi91YB8lyI0x/pub?gid=1623186494&single=true&output=csv",
+      lastUpdate: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR6NEA-SQiE3ow41FhUBRp6Q8zBhWRLTEs4mWB_RLnks8DGTouUDqkO6OAWtSLITZCOHi91YB8lyI0x/pub?gid=1322179572&single=true&output=csv"
     };
 
     const DASHBOARD_DATA = {
@@ -1287,7 +1296,8 @@
       bahanBakar: [],
       fasilitasBab: [],
       jenisKloset: [],
-      pembuanganTinja: []
+      pembuanganTinja: [],
+      lastUpdate: ""
     };
 
     const chartRegistry = {};
@@ -1377,6 +1387,25 @@
         ...item,
         color: palet[idx % palet.length]
       }));
+    }
+
+    function formatLastUpdateID(rawStr) {
+      const bersih = String(rawStr || '').trim();
+      if (!bersih || bersih === '-') return '-';
+      const match = bersih.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (match) {
+        const bulan = Number(match[1]);
+        const hari = Number(match[2]);
+        const tahun = Number(match[3]);
+        const namaBulan = [
+          'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+        if (bulan >= 1 && bulan <= 12 && hari >= 1 && hari <= 31) {
+          return `${hari} ${namaBulan[bulan - 1]} ${tahun}`;
+        }
+      }
+      return bersih;
     }
 
     function formatNum(num) {
@@ -1768,7 +1797,7 @@
     }
 
     // =========================================================================
-    // MUAT 15 SUMBER CSV DARI GOOGLE SHEETS
+    // MUAT 16 SUMBER CSV DARI GOOGLE SHEETS
     // =========================================================================
     async function muatSemuaCSV() {
       const badgeEl = document.getElementById('syncStatusBadge');
@@ -1832,6 +1861,13 @@
           } else if (key === 'pembuanganTinja') {
             DASHBOARD_DATA.pembuanganTinja = data;
             renderHorizontalBar('chartPembuanganTinja', DASHBOARD_DATA.pembuanganTinja, 'rgba(147, 51, 234, 0.78)');
+          } else if (key === 'lastUpdate') {
+            const rawLastUpdate = data[0]?.label || '';
+            DASHBOARD_DATA.lastUpdate = formatLastUpdateID(rawLastUpdate);
+            const lastUpdateEl = document.getElementById('lastUpdateText');
+            if (lastUpdateEl) {
+              lastUpdateEl.textContent = DASHBOARD_DATA.lastUpdate || '-';
+            }
           }
         } catch (err) {
           console.error(`Gagal memuat CSV ${key}:`, err);
